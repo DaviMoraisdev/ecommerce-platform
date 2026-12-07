@@ -38,7 +38,7 @@ export async function connectDatabase(databaseUrl: string): Promise<PrismaClient
  * Foi REMOVIDO no PR de manutencao por nao ter consumidor — codigo sem uso nao
  * se justifica por intencao futura, como a revisao do PR #47 apontou em
  * connectDatabase. Volta agora, no mesmo commit do primeiro consumidor real
- * (payment.service), cumprindo o critério herdado registrado no TECH_DEBT.
+ * (payment.service), cumprindo o critério herdado entre blocos da Fase 5.
  */
 export function getPrisma(): PrismaClient {
   if (!clienteAtivo) {

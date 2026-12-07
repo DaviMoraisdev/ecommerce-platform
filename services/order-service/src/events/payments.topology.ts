@@ -44,10 +44,10 @@ export const BINDING_PAYMENT_EXPIRED = 'payment.expired';
 // roteavel e fica PENDING na outbox. Licao do 6f, onde a expiracao ficou
 // desligada por exatamente isso.
 //
-// Ate o Bloco 7b a garantia era por CODIGO: a PAYMENT_REFUND_ENABLED mantinha
-// a rota inexistente. Ela foi REMOVIDA no proprio 7b, quando este consumidor
-// passou a existir. A ordem virou PROCEDIMENTO, registrado no TECH_DEBT em
-// "Decisoes e procedimentos documentados": order-service primeiro, com os tres
+// A PAYMENT_REFUND_ENABLED do payment-service (fail-closed) mantem a rota de
+// reembolso inexistente. Ela foi removida no 7b e RESTAURADA na 3a rodada de
+// review do PR #63. A ordem de ativacao e PROCEDIMENTO, em
+// docs/decisoes-tecnicas.md (Mensageria): order-service primeiro, com os tres
 // bindings e topologia validada; payment depois.
 export const BINDING_PAYMENT_REFUNDED = 'payment.refunded';
 

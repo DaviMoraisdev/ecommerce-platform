@@ -39,7 +39,7 @@ function carregar(): { mod: Runtime; connect: jest.Mock } {
  * pararConsumidorPagamentos nao espera a abertura de proposito (shutdown com
  * duracao limitada). Aqui a espera e obrigatoria: uma abertura que termina
  * depois do fim do arquivo loga com o ambiente ja desmontado, e o Jest reprova
- * a run inteira com todos os testes verdes (exit 1 herdado, TECH_DEBT).
+ * a run inteira com todos os testes verdes (o exit 1 corrigido no Bloco 8a).
  *
  * A segunda chamada nao abre nada: e single-flight. Se ha abertura em voo,
  * iniciar devolve a MESMA promise; se nao ha, abrirSessao ve `encerrando` e

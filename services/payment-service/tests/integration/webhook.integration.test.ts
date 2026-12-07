@@ -1469,7 +1469,7 @@ describe('webhook — plausibilidade e concorrencia real (Bloco 6d)', () => {
 
 describe('webhook — reembolso fora da ordenacao (Bloco 6d)', () => {
   it('CASO 45: reembolso aplica o delta e NAO move o marcador', async () => {
-    // Decisao declarada no schema e no TECH_DEBT: a ordenacao por timestamp nao
+    // Decisao declarada no schema (prisma/schema.prisma): a ordenacao por timestamp nao
     // vale para reembolso. La a defesa e o delta sobre refundedAmountCents, que
     // compara VALOR — rejeitar reembolso por timestamp arriscaria nao registrar
     // dinheiro que JA se moveu, se o relogio do provedor nao refletir a ordem
