@@ -594,8 +594,8 @@ export class PaymentService {
    * CHAVE parametrizados.
    *
    * Extraida no Bloco 6e, no segundo uso. O corpo e identico e o compilador NAO
-   * le WHERE — duas copias divergiriam em silencio, que e o defeito registrado
-   * como `[6b DESCOBERTO]` no TECH_DEBT. O tipo da condicao e restrito a
+   * le WHERE — duas copias divergiriam em silencio, que e o defeito encontrado
+   * no Bloco 6b. O tipo da condicao e restrito a
    * `providerRef` de proposito: um WhereInput livre deixaria um chamador
    * afrouxar a reivindicacao, que e o proprio mecanismo de seguranca.
    */
