@@ -1,620 +1,202 @@
 # E-Commerce Platform
 
-Plataforma de e-commerce completa construída com arquitetura de microserviços, criada como projeto educacional de portfólio para praticar desenvolvimento de software de ponta a ponta.
+Plataforma de e-commerce em arquitetura de microserviços, construída como projeto de portfólio para praticar desenvolvimento backend e full stack de ponta a ponta: APIs REST, bancos relacionais e não relacionais, mensageria, consistência entre serviços, pagamentos e testes.
 
-O objetivo do projeto é simular uma aplicação real de comércio eletrônico, separando os principais domínios do negócio em serviços independentes, cada um com responsabilidades, banco de dados e fluxo de comunicação próprios.
-
-> **Status:** projeto em desenvolvimento ativo. Fases 1 a 4 concluídas, além do serviço de notificações (Fase 6) — a fundação, autenticação, o núcleo comercial (catálogo + estoque), o carrinho, os pedidos e as notificações assíncronas já estão implementados. Este README separa o que já foi construído do que será implementado nas próximas fases.
-
----
+> **Estado em dezembro de 2026.** Fases 1 a 4 concluídas e Fase 5 (pagamentos) em fechamento. Sete serviços com código, todos rodando localmente com Docker Compose. Ainda não há implantação: gateway, containerização dos serviços e configuração por ambiente são a Fase 7. Conclusão estimada do projeto: julho de 2027 (ver [Roadmap](#9-roadmap)).
 
 ## Sumário
 
-- [Visão geral](#visão-geral)
-- [Objetivos de aprendizado](#objetivos-de-aprendizado)
-- [Arquitetura](#arquitetura)
-- [Serviços planejados](#serviços-planejados)
-- [Tecnologias](#tecnologias)
-- [Estrutura de pastas](#estrutura-de-pastas)
-- [Como rodar localmente](#como-rodar-localmente)
-- [Variáveis de ambiente](#variáveis-de-ambiente)
-- [Comunicação entre serviços](#comunicação-entre-serviços)
-- [Segurança](#segurança)
-- [Roadmap](#roadmap)
-- [Documentação](#documentação)
-- [Propósito do projeto](#propósito-do-projeto)
+1. [Visão geral](#1-visão-geral)
+2. [Arquitetura](#2-arquitetura)
+3. [Serviços](#3-serviços)
+4. [Tecnologias](#4-tecnologias)
+5. [Estrutura do repositório](#5-estrutura-do-repositório)
+6. [Como rodar localmente](#6-como-rodar-localmente)
+7. [Testes](#7-testes)
+8. [Segurança](#8-segurança)
+9. [Roadmap](#9-roadmap)
+10. [Documentação](#10-documentação)
 
 ---
 
-## Visão geral
+## 1. Visão geral
 
-Este projeto representa uma plataforma de e-commerce moderna, organizada em uma arquitetura baseada em microserviços.
+Cada domínio do negócio (autenticação, catálogo, estoque, carrinho, pedidos, pagamentos e notificações) é um serviço independente, com banco próprio. Os serviços conversam por HTTP quando precisam de resposta imediata e por eventos no RabbitMQ quando não precisam.
 
-A aplicação foi pensada para evoluir de forma incremental, começando por uma fundação local com Docker e serviços isolados, até chegar a uma estrutura mais completa com autenticação, catálogo, estoque, carrinho, pedidos, pagamentos, notificações, gateway, frontend web, painel administrativo, testes e CI/CD.
+O objetivo não é só ter uma loja funcionando, mas entender e provar os problemas de um sistema distribuído: cobrança que não pode acontecer duas vezes, estoque que não pode ser vendido além do disponível, evento que não pode se perder nem ser aplicado duas vezes, e falha de rede no meio de tudo isso.
 
-A proposta principal não é apenas construir uma loja virtual, mas entender os conceitos técnicos por trás de aplicações distribuídas.
+O projeto avança em dez fases. Cada uma termina com um PDF de revisão em [`docs/phase-reviews/`](docs/phase-reviews/).
 
----
+## 2. Arquitetura
 
-## Objetivos de aprendizado
-
-Durante o desenvolvimento deste projeto, os principais pontos de estudo são:
-
-- Construção de APIs REST com Node.js e Express.js.
-- Organização de serviços independentes por domínio de negócio.
-- Uso de bancos de dados relacionais e não relacionais.
-- Comunicação síncrona entre serviços usando HTTP/REST.
-- Comunicação assíncrona usando RabbitMQ.
-- Autenticação e autorização com JWT e OAuth2.
-- Uso de Redis para cache e dados temporários.
-- Containerização com Docker e Docker Compose.
-- Centralização de acesso externo com Nginx como API Gateway.
-- Criação de frontend com React, TypeScript e Tailwind CSS.
-- Aplicação de boas práticas de segurança, documentação e versionamento.
-- Automação de testes e pipelines com GitHub Actions.
-
----
-
-## Arquitetura
-
-A arquitetura segue o modelo de microserviços, onde cada domínio do negócio é separado em um serviço independente. Cada serviço possui sua própria responsabilidade, sua própria base de dados quando necessário e uma interface clara de comunicação com os demais.
-
-O cliente acessa a aplicação através do **API Gateway (Nginx)**, que roteia as requisições para o serviço responsável pelo domínio. A comunicação síncrona acontece via **REST**, enquanto eventos assíncronos (pedido criado, pagamento aprovado, notificações) trafegam pelo **RabbitMQ**.
-
-> **Legenda:** 🟢 verde = implementado e testado · ⬜ tracejado = planejado para próximas fases.
-
-```mermaid
-flowchart TD
-    Cliente["Cliente / Frontend"] --> GW["API Gateway · Nginx"]
-
-    GW --> Auth["auth-service ✅"]
-    GW --> User["user-service"]
-    GW --> Prod["product-service ✅"]
-    GW --> Inv["inventory-service ✅"]
-    GW --> Cart["cart-service ✅"]
-    GW --> Order["order-service ✅"]
-    GW --> Pay["payment-service"]
-
-    Auth --> AuthDB[("PostgreSQL")]
-    User --> UserDB[("PostgreSQL")]
-    Prod --> ProdDB[("MongoDB")]
-    Inv --> InvDB[("PostgreSQL")]
-    Cart --> CartDB[("Redis")]
-    Order --> OrderDB[("PostgreSQL")]
-    Pay --> PayDB[("PostgreSQL")]
-
-    Prod -. consulta disponibilidade .-> Inv
-    Cart -. itens do carrinho .-> Order
-    Order -. reserva estoque .-> Inv
-
-    Order -->|order.created| MQ{{"RabbitMQ"}}
-    Pay -->|payment.approved / failed| MQ
-    MQ --> Notif["notification-service ✅"]
-
-    classDef done fill:#1f6f43,stroke:#2ecc71,color:#ffffff;
-    classDef planned fill:#2d333b,stroke:#6e7681,color:#adbac7,stroke-dasharray: 4 3;
-    class Auth,Prod,Inv,Cart,Order,Notif done;
-    class User,Pay planned;
-```
-
-### Fluxo geral da aplicação
+O diagrama mostra a arquitetura-alvo. Verde é o que já está implementado e testado; tracejado é o que está planejado, com a fase indicada. Hoje, sem o gateway, o cliente acessa cada serviço direto pela própria porta.
 
 ```mermaid
 flowchart LR
-    A["Frontend"] --> B["API Gateway"]
-    B --> C["Serviço responsável<br/>pelo domínio"]
-    C --> D[("Banco próprio /<br/>cache / mensageria")]
-    D --> E["Resposta ao cliente<br/>ou publicação de evento"]
+    Cliente["Cliente / Frontend<br/>(Fase 8)"] --> GW["API Gateway · Nginx<br/>(Fase 7)"]
+    GW --> Auth["auth-service"] & User["user-service<br/>(Fase 8)"] & Prod["product-service"] & Cart["cart-service"] & Order["order-service"] & Pay["payment-service"]
+    Prod -->|HTTP| Inv["inventory-service"]
+    Cart -->|HTTP| Prod
+    Order -->|HTTP| Cart
+    Order -->|HTTP| Inv
+    Pay -->|HTTP| Order
+    Pay <-->|API e webhook| Stripe["Stripe"]
+    Order -->|order.*| MQ{{"RabbitMQ"}}
+    Pay -->|payment.*| MQ
+    MQ -->|payment.*| Order
+    MQ -->|order.*| Notif["notification-service"]
+
+    classDef pronto fill:#1f6f43,stroke:#2ecc71,color:#ffffff;
+    classDef planejado fill:#2d333b,stroke:#6e7681,color:#adbac7,stroke-dasharray: 4 3;
+    class Auth,Prod,Inv,Cart,Order,Pay,Notif pronto;
+    class Cliente,GW,User planejado;
 ```
 
-### Comunicação
+Detalhes (portas, bancos, tabela de eventos, fluxo de compra e garantias) em [`docs/architecture/overview.md`](docs/architecture/overview.md).
 
-A comunicação entre os serviços será dividida em dois modelos:
+## 3. Serviços
 
-| Tipo | Uso previsto |
-|---|---|
-| REST | Operações síncronas que precisam de resposta imediata |
-| RabbitMQ | Eventos assíncronos, como pedido criado, pagamento aprovado e envio de notificação |
+| Serviço | Porta | Armazenamento | Estado | Documentação |
+|---|---|---|---|---|
+| `auth-service` | 3001 | PostgreSQL | concluído (Fase 2) | [README](services/auth-service/README.md) |
+| `product-service` | 3003 | MongoDB e Redis | concluído (Fase 3) | [README](services/product-service/README.md) |
+| `inventory-service` | 3004 | PostgreSQL | concluído (Fases 3 e 4) | [README](services/inventory-service/README.md) |
+| `cart-service` | 3005 | Redis | concluído (Fase 4) | [README](services/cart-service/README.md) |
+| `order-service` | 3006 | PostgreSQL | concluído (Fases 4 e 5) | [README](services/order-service/README.md) |
+| `payment-service` | 3007 | PostgreSQL | concluído; reembolso desligado por padrão | [README](services/payment-service/README.md) |
+| `notification-service` | worker | Redis | infraestrutura pronta; e-mail na Fase 6 | [README](services/notification-service/README.md) |
+| `user-service` | 3002 | a definir | planejado (Fase 8) | — |
 
----
+O API Gateway (Nginx) é a Fase 7 e o frontend, a Fase 8. Até lá, cada serviço é acessado direto pela própria porta.
 
-## Serviços
+## 4. Tecnologias
 
-Os serviços marcados com ✅ já estão implementados e testados. Os demais são planejados para as próximas fases.
+| Área | Em uso | Planejado |
+|---|---|---|
+| Linguagem e runtime | TypeScript, Node.js 22 | — |
+| HTTP | Express, `helmet`, `express-rate-limit` | Nginx como gateway (Fase 7) |
+| Dados | PostgreSQL com Prisma, MongoDB com Mongoose, Redis | — |
+| Mensageria | RabbitMQ (`amqplib`), outbox e inbox transacionais | — |
+| Pagamentos | Stripe em sandbox, porta e adapter com suíte de contrato | — |
+| Autenticação | JWT (access e refresh), bcrypt, papéis `ADMIN`, `SELLER`, `BUYER` | OAuth2 com Google (pós-MVP) |
+| Testes | Jest, Supertest, integração contra PostgreSQL real, e2e, contrato | e2e no CI |
+| Infraestrutura | Docker Compose (bancos e broker), GitHub Actions | Dockerfiles, compose de produção, Prometheus e Grafana (Fases 7 e 10) |
+| Frontend | — | React, Vite, Tailwind CSS (Fases 8 e 9) |
 
-### `auth-service` ✅ Implementado (Fase 2)
+## 5. Estrutura do repositório
 
-Responsável pela autenticação dos usuários.
-
-Principais responsabilidades:
-
-- Registro de usuários com hash de senha via bcrypt.
-- Login com geração de access token e refresh token (JWT).
-- Renovação de access token a partir do refresh token.
-- Controle de acesso por papéis (RBAC): ADMIN, SELLER, BUYER.
-- Middleware de autenticação e autorização reutilizável.
-- Rate limiting contra ataques de força bruta no login.
-- Seed idempotente para criação do administrador inicial.
-- Integração futura com OAuth2.
-
-Banco previsto: **PostgreSQL**.
-
----
-
-### `user-service`
-
-Responsável pelos dados de perfil dos usuários.
-
-Principais responsabilidades:
-
-- Cadastro de informações pessoais.
-- Consulta e atualização de perfil.
-- Gerenciamento de endereços.
-- Integração com pedidos e autenticação.
-
-Banco previsto: **PostgreSQL**.
-
----
-
-### `product-service` ✅ Implementado (Fase 3)
-
-Responsável pelo catálogo de produtos.
-
-Funcionalidades já implementadas:
-
-- CRUD de produtos com autorização por papel (ADMIN/SELLER escrevem; leitura pública).
-- Listagem com busca por texto, filtro por categoria e paginação validada.
-- Soft delete (produtos inativados, não apagados).
-- Allowlist de campos no update (impede alterar campos sensíveis via corpo cru).
-- Integração com o `inventory-service` para exibir disponibilidade no detalhe do produto.
-- Cache de listagens com Redis (invalidação por versão, TTL de 60s).
-- Cobertura de testes: 10 suítes / 87 testes automatizados.
-
-Banco: **MongoDB** (via Mongoose).
-
----
-
-### `inventory-service` ✅ Implementado (Fase 3)
-
-Responsável pelo controle de estoque.
-
-Funcionalidades já implementadas:
-
-- Controle de quantidade disponível e reservada por produto (disponível = quantity − reserved).
-- Reserva **atômica** de estoque (UPDATE condicional em SQL bruto) — segura sob concorrência.
-- Liberação de reserva (restrita a ADMIN/SELLER).
-- Constraints CHECK no banco (quantity ≥ 0, reserved ≥ 0, reserved ≤ quantity) contra estado impossível.
-- Consulta pública de disponibilidade, consumida pelo `product-service`.
-- Cobertura de testes: 6 suítes / 54 testes, incluindo teste de concorrência.
-
-> Fase 4: o **ownership da reserva** (cada reserva amarrada a um `orderId`) e o `release(orderId)`
-> idempotente foram implementados e são consumidos pela saga do `order-service`.
-
-Banco: **PostgreSQL** (via Prisma).
-
----
-
-### `cart-service` ✅ Implementado (Fase 4)
-
-Responsável pelo carrinho de compras.
-
-Funcionalidades já implementadas:
-
-- Adicionar, remover e atualizar quantidade de itens; limpar o carrinho.
-- Enriquecimento de preço/nome consultando o `product-service` (carrinho "parcial" quando algum item perde preço).
-- Validação de estoque no add (consulta ao `inventory-service`) antes de aceitar o item.
-- Cálculo de subtotal/total no servidor; estado por usuário com TTL.
-
-Armazenamento: **Redis** (via ioredis).
-
----
-
-### `order-service` ✅ Implementado (Fase 4)
-
-Responsável pelo ciclo de vida dos pedidos — o núcleo transacional da fase.
-
-Funcionalidades já implementadas:
-
-- **Checkout como saga** a partir do carrinho: reserva de estoque por item, criação do pedido + itens numa transação, limpeza dos itens comprados e **compensação** (release do estoque) em falha.
-- **Idempotência** por `Idempotency-Key` (claim atômico antes de qualquer efeito) — retry e concorrência não duplicam pedido nem reserva.
-- **Total recalculado no servidor** (nunca confia no total do cliente); invariante `total = Σ subtotais`.
-- **Máquina de estados** de status (PENDENTE → PAGO → ENVIADO → ENTREGUE; cancelamento) com trilha auditável e compare-and-swap.
-- **Outbox transacional**: o evento é gravado na mesma transação do pedido e um **relay** publica no RabbitMQ com confirmação (**at-least-once**).
-- Cobertura de testes: 54 unit + 31 integração (+ e2e ponta a ponta).
-
-Banco: **PostgreSQL** (via Prisma).
-
----
-
-### `payment-service` 🟡 Parcial — Fase 5 em andamento (Blocos 1 e 2: dominio monetario em centavos, schema com 11 invariantes no banco e a porta do provedor com adapter Fake). Endpoint de negocio ainda nao existe.
-
-Responsável pelo processamento de pagamentos.
-
-Principais responsabilidades:
-
-- Receber solicitações de pagamento.
-- Simular ou integrar pagamentos.
-- Atualizar status de pagamento.
-- Publicar eventos de pagamento aprovado ou recusado.
-- Comunicar falhas para o fluxo de pedidos.
-
-Banco: **PostgreSQL** (via Prisma). Ver `services/payment-service/README.md`.
-
----
-
-### `notification-service` 🟡 Parcial — infra de mensageria entregue na Fase 4 (consumo idempotente, DLQ, shutdown gracioso); efeito real (e-mail/push) é escopo da Fase 6.
-
-Consumer assíncrono dos eventos de pedido.
-
-Funcionalidades já implementadas:
-
-- Consome `order.created` / `order.status_changed` do RabbitMQ (topic exchange `orders`).
-- **Idempotência por `eventId`** (Redis `SET NX` com token + compare-and-delete) — a reentrega do at-least-once não duplica efeito.
-- Validação de contrato por tipo; **dead-letter queue** para mensagem inválida (em vez de descartar).
-- Encerramento gracioso; erro no store → requeue com atraso (sem hot loop).
-- Hoje o "efeito" é log (stub); e-mail/push são evolução futura.
-- Cobertura de testes: 39 unit.
-
-Armazenamento (dedup): **Redis**.
-
----
-
-## Tecnologias
-
-| Camada | Tecnologia |
-|---|---|
-| Backend | Node.js + Express.js |
-| Frontend | React 18 + TypeScript |
-| Estilização | Tailwind CSS |
-| Banco relacional | PostgreSQL 15 |
-| Banco de documentos | MongoDB 7 |
-| Cache | Redis 7 |
-| Mensageria | RabbitMQ |
-| API Gateway | Nginx |
-| Autenticação | JWT + OAuth2 |
-| Containerização | Docker + Docker Compose |
-| CI/CD | GitHub Actions |
-
----
-
-## Estrutura de pastas
-
-Estrutura planejada do repositório:
-
-```txt
+```text
 ecommerce-platform/
-├── services/
-│   ├── auth-service/
-│   ├── user-service/
-│   ├── product-service/
-│   ├── inventory-service/
-│   ├── cart-service/
-│   ├── order-service/
-│   ├── payment-service/
-│   └── notification-service/
-├── e2e/                      # testes ponta a ponta (Fase 4, Bloco 9)
-├── gateway/
-│   └── nginx/
-├── frontend/
-│   ├── web/
-│   └── admin/
-├── docs/
-│   ├── architecture/
-│   ├── phase-reviews/
-│   ├── decisions/
-│   └── roadmap.md
-├── docker-compose.yml
-├── .env.example
-└── README.md
+|-- .github/workflows/ci.yml   CI: typecheck, testes e build (order e payment)
+|-- contracts/                 contratos versionados de eventos
+|-- docs/
+|   |-- architecture/          visão geral da arquitetura
+|   |-- phase-reviews/         PDF de revisão de cada fase
+|   |-- TECH_DEBT.md           o que falta fazer, por destino
+|   |-- decisoes-tecnicas.md   decisões e procedimentos
+|   `-- roadmap.md             retrospectiva de 2026 e cronograma
+|-- e2e/                       testes ponta a ponta contra o stack local
+|-- experiments/               protótipos de estudo (fora do produto)
+|-- services/                  um diretório por serviço
+`-- docker-compose.yml         PostgreSQL, MongoDB, Redis e RabbitMQ
 ```
 
-### Organização esperada de cada serviço
-
-Cada serviço deve seguir uma estrutura própria e previsível:
-
-```txt
-service-name/
-├── src/
-│   ├── config/
-│   ├── controllers/
-│   ├── routes/
-│   ├── services/
-│   ├── repositories/
-│   ├── middlewares/
-│   ├── validators/
-│   └── server.ts
-├── tests/
-├── Dockerfile
-├── package.json
-└── README.md
-```
-
-Essa organização pode evoluir conforme o projeto amadurecer.
-
----
-
-## Como rodar localmente
+## 6. Como rodar localmente
 
 ### Pré-requisitos
 
-Antes de iniciar, é necessário ter instalado:
+- Docker com Docker Compose.
+- Linux, macOS ou WSL2 com Ubuntu no Windows.
+- Node.js 22 LTS (recomendado via `nvm`).
+- Git.
 
-- Docker Desktop.
-- WSL2 com Ubuntu, no caso de ambiente Windows.
-- Node.js v22 LTS, preferencialmente instalado via `nvm`.
-- Git configurado com SSH.
-- Docker Compose habilitado.
-
----
-
-### 1. Clonar o repositório
+### Infraestrutura
 
 ```bash
-git clone git@github.com:DaviMoraisdev/ecommerce-platform.git
+git clone https://github.com/DaviMoraisdev/ecommerce-platform.git
 cd ecommerce-platform
-```
-
----
-
-### 2. Configurar variáveis de ambiente
-
-```bash
-cp .env.example .env
-```
-
-Depois, edite o arquivo `.env` com as credenciais locais do ambiente de desenvolvimento.
-
----
-
-### 3. Subir a infraestrutura
-
-```bash
+cp .env.example .env      # preencha as senhas; nenhuma tem valor padrão
 docker compose up -d
+docker compose ps         # os quatro containers devem estar running
 ```
 
----
+### Serviços
 
-### 4. Verificar os containers
+Cada serviço tem o próprio `.env.example` e o próprio README. O roteiro geral:
 
 ```bash
-docker compose ps
+cd services/<servico>
+cp .env.example .env      # use as mesmas credenciais do .env da raiz
+npm install
+npx prisma migrate deploy # só nos serviços com PostgreSQL
+npm run dev
 ```
 
----
+Os serviços com PostgreSQL usam um banco cada: `auth_db`, `inventory_db`, `order_db` e `payment_db`. Crie o que ainda não existir com `docker exec ecommerce-postgres psql -U <usuario> -c "CREATE DATABASE <nome>;"`.
 
-### 5. Visualizar logs
+Ordem sugerida, das dependências para quem depende delas: auth, inventory, product, cart, order, payment e notification.
 
-```bash
-docker compose logs -f
-```
+## 7. Testes
 
-Para visualizar logs de um serviço específico:
+Cada serviço tem `npm test` (typecheck e testes unitários), e os serviços com PostgreSQL têm também `npm run test:integration`, contra um banco de teste isolado e protegido por guarda. Medição do Bloco 10a da Fase 5:
 
-```bash
-docker compose logs -f nome-do-servico
-```
+| Serviço | Unitários | Integração |
+|---|---|---|
+| payment-service | 892 | 172 |
+| order-service | 179 | 68 |
+| product-service | 98 | — |
+| inventory-service | 81 | 58 |
+| cart-service | 77 | — |
+| notification-service | 39 | — |
+| auth-service | 17 | — |
 
----
+Além disso: o pacote `e2e/` (6 suítes, 31 testes) roda contra o stack local de pé, e a suíte de contrato do payment-service roda contra a Stripe em sandbox (39 verdes e 3 pulados).
 
-### 6. Encerrar os containers
+O CI cobre hoje o order-service e o payment-service. Levar os outros cinco serviços e o e2e para o CI são os itens M1 e M4 do [`TECH_DEBT`](docs/TECH_DEBT.md).
 
-```bash
-docker compose down
-```
+## 8. Segurança
 
-Para remover também volumes locais:
+Em uso:
 
-```bash
-docker compose down -v
-```
+- senhas com bcrypt e autenticação por JWT, com papéis verificados por rota;
+- `helmet` em todos os serviços HTTP e rate limiting no auth-service (login com limite próprio);
+- nenhum `.env` versionado, e segredos sem valor padrão nos exemplos;
+- configuração validada no boot em product, inventory, cart, order e payment (o auth-service ainda não valida; TECH_DEBT, Fase 7), com falha fechada para flags de risco: reembolso, consumidor de pagamentos e provedor Fake fora de desenvolvimento;
+- webhook do provedor verificado por HMAC sobre o corpo bruto, com tamanho máximo;
+- dinheiro em centavos inteiros no payment-service e o cartão nunca passando pelo backend (só o token do provedor);
+- erro inesperado responde 500 genérico, sem stack trace nem mensagem de banco, nos handlers globais de cart, order e payment.
 
-> Use `down -v` com cuidado, pois os dados locais dos bancos podem ser apagados.
+O que ainda falta (autenticação entre serviços, `issuer` e `audience` no JWT, HTTPS no gateway, sanitização completa de log) está em [`docs/TECH_DEBT.md`](docs/TECH_DEBT.md), seções "Precondições de produção" e "Fase 7".
 
----
+## 9. Roadmap
 
-### Rodar os serviços
+| Fase | Escopo | Plano original | Estado |
+|---|---|---|---|
+| 1 | Fundação e ambiente | 2 semanas | concluída em 2026-06-09 |
+| 2 | Autenticação | 3 semanas | concluída em 2026-06-09 |
+| 3 | Catálogo e estoque | 2 semanas | concluída em 2026-07-06 |
+| 4 | Carrinho e pedidos | 3 semanas | concluída em 2026-08-05 |
+| 5 | Pagamentos | 2 semanas | em fechamento (Bloco 10) |
+| 6 | Notificações por e-mail | 1 semana | estimativa: fevereiro de 2027 |
+| 7 | Gateway, segurança e infraestrutura | 1 semana | estimativa: março de 2027 |
+| 8 | Frontend web e user-service | 4 semanas | estimativa: maio de 2027 |
+| 9 | Painel administrativo | 2 semanas | estimativa: junho de 2027 |
+| 10 | CI/CD, observabilidade e documentação final | 2 semanas | estimativa: julho de 2027 |
 
-Cada serviço roda com o próprio `npm run dev` (ex.: `cd services/order-service && npm run dev`), após aplicar as migrations dos serviços com banco relacional:
+As estimativas são do cenário base, com 10 horas por semana, e incluem um ciclo de manutenção antes da Fase 6. Os três cenários, as premissas e a regra de recalibração estão em [`docs/roadmap.md`](docs/roadmap.md).
 
-```bash
-( cd services/auth-service && npx prisma migrate deploy )
-( cd services/inventory-service && npx prisma migrate deploy )
-( cd services/order-service && npx prisma migrate deploy )
-```
+## 10. Documentação
 
-Portas padrão: auth `3001`, product `3003`, inventory `3004`, cart `3005`, order `3006`. O `notification-service` é um worker (sem porta HTTP).
-
-### Testes e e2e
-
-Cada serviço tem a própria suíte (`npm test` / `npm run test:integration`). O fluxo **ponta a ponta** vive no pacote `e2e/`, rodando contra o stack local de pé (ver `e2e/README.md`):
-
-```bash
-cd e2e
-npm ci
-npm test   # cart -> order -> inventory, concorrência (sem oversell), jornada com auth, consumo do notification
-```
-
----
-
-## Variáveis de ambiente
-
-Exemplo de variáveis esperadas no arquivo `.env`:
-
-```env
-NODE_ENV=development
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=postgres
-POSTGRES_DB=ecommerce
-MONGO_INITDB_ROOT_USERNAME=mongo
-MONGO_INITDB_ROOT_PASSWORD=mongo
-REDIS_HOST=redis
-REDIS_PORT=6379
-RABBITMQ_DEFAULT_USER=guest
-RABBITMQ_DEFAULT_PASS=guest
-JWT_SECRET=local-development-secret
-JWT_EXPIRES_IN=1d
-```
-
-Regras importantes:
-
-- Arquivos `.env` reais não devem ser versionados.
-- Apenas `.env.example` deve ser mantido no repositório.
-- Segredos de produção não devem ser usados no ambiente local.
-- Valores sensíveis devem ser substituídos por secrets em ambientes reais.
+| Documento | Conteúdo |
+|---|---|
+| [`docs/architecture/overview.md`](docs/architecture/overview.md) | serviços, eventos, fluxo de compra e garantias |
+| [`docs/roadmap.md`](docs/roadmap.md) | retrospectiva de 2026 e cronograma até a conclusão |
+| [`docs/TECH_DEBT.md`](docs/TECH_DEBT.md) | dívidas e implementações futuras, por destino |
+| [`docs/decisoes-tecnicas.md`](docs/decisoes-tecnicas.md) | decisões tomadas de propósito e procedimentos |
+| [`docs/phase-reviews/`](docs/phase-reviews/) | revisão de cada fase em PDF |
+| [`contracts/`](contracts/) | contratos versionados de eventos |
+| [`e2e/README.md`](e2e/README.md) | como rodar os testes ponta a ponta |
 
 ---
 
-## Comunicação entre serviços
-
-### REST
-
-A comunicação REST será usada quando um serviço precisar de resposta imediata de outro serviço.
-
-Exemplos:
-
-- O gateway encaminha uma requisição de login para o `auth-service`.
-- O frontend solicita produtos ao `product-service`.
-- O `order-service` consulta informações necessárias antes de criar um pedido.
-
----
-
-### RabbitMQ
-
-A mensageria será usada para eventos que não precisam bloquear a resposta principal da aplicação.
-
-Exemplos de eventos:
-
-```txt
-order.created
-payment.approved
-payment.failed
-inventory.reserved
-inventory.released
-notification.requested
-```
-
-Exemplo de fluxo assíncrono:
-
-```mermaid
-flowchart LR
-    O["order-service"] -->|order.created| P["payment-service"]
-    P -->|payment.approved<br/>ou payment.failed| N["notification-service"]
-    N --> S["Notificação enviada<br/>ao usuário"]
-```
-
----
-
-## Segurança
-
-A segurança será aplicada de forma incremental, acompanhando a evolução do projeto.
-
-### Práticas previstas
-
-- Uso de JWT para autenticação.
-- Separação entre rotas públicas e privadas.
-- Validação de dados de entrada.
-- Sanitização de payloads.
-- Hash de senhas antes de persistir credenciais.
-- Uso de variáveis de ambiente para dados sensíveis.
-- Proteção contra exposição de stack traces em produção.
-- Configuração de headers HTTP de segurança.
-- Rate limiting em rotas sensíveis.
-- CORS configurado de forma restritiva.
-- Validação de permissões por tipo de usuário.
-- Separação entre ambiente local, desenvolvimento e produção.
-
-### Pontos que devem receber atenção especial
-
-- Autenticação e renovação de tokens.
-- Proteção contra acesso indevido a dados de outros usuários.
-- Validação de estoque antes da confirmação de pedidos.
-- Tratamento seguro de pagamentos.
-- Logs sem exposição de dados sensíveis.
-- Segurança entre serviços internos.
-
----
-
-## Roadmap
-
-O projeto será desenvolvido em fases para evitar acúmulo de complexidade e permitir revisão técnica ao final de cada etapa.
-
-| Fase | Status | Objetivo |
-|---|---:|---|
-| Fase 1 | Concluída | Fundação do projeto e ambiente local |
-| Fase 2 | Concluída | Serviço de autenticação |
-| Fase 3 | Concluída | Catálogo de produtos e estoque |
-| Fase 4 | Concluída | Carrinho e pedidos |
-| Fase 5 | Em andamento | Pagamentos |
-| Fase 6 | Parcial | Notificações assíncronas |
-| Fase 7 | Pendente | API Gateway e segurança |
-| Fase 8 | Pendente | Frontend web |
-| Fase 9 | Pendente | Admin dashboard |
-| Fase 10 | Pendente | CI/CD, testes e documentação final |
-
----
-
-## Documentação
-
-A pasta `docs/` será usada para registrar decisões, arquitetura e revisões de fase.
-
-Documentos planejados:
-
-```txt
-docs/
-├── architecture/
-│   ├── overview.md
-│   ├── services.md
-│   └── communication.md
-├── phase-reviews/
-│   ├── phase-01.md
-│   ├── phase-02.md
-│   ├── phase-03.md
-│   └── phase-04.pdf
-├── decisions/
-│   └── adr-001-architecture-choice.md
-└── roadmap.md
-```
-
-### Objetivo da documentação
-
-A documentação deve explicar:
-
-- O motivo das decisões técnicas.
-- O funcionamento dos serviços.
-- O fluxo de dados entre os módulos.
-- Os problemas encontrados durante o desenvolvimento.
-- As melhorias planejadas.
-- O que foi aprendido em cada fase.
-
----
-
-## Boas práticas do projeto
-
-Durante o desenvolvimento, este projeto deve seguir algumas regras:
-
-- Criar commits pequenos e descritivos.
-- Documentar alterações importantes.
-- Evitar implementar várias fases ao mesmo tempo.
-- Revisar cada serviço antes de avançar para o próximo.
-- Escrever código simples antes de otimizar.
-- Separar responsabilidades por domínio.
-- Não misturar regra de negócio com configuração de infraestrutura.
-- Validar entradas antes de processar dados.
-- Evitar hardcoded secrets.
-- Manter o README atualizado conforme o projeto evoluir.
-
----
-
-## Propósito do projeto
-
-Este projeto foi criado como um laboratório prático de desenvolvimento full-stack e arquitetura backend.
-
-A intenção é aprender construindo uma aplicação mais próxima de um cenário real, com desafios técnicos que aparecem em sistemas maiores: autenticação, comunicação entre serviços, persistência, cache, mensageria, segurança, infraestrutura e documentação.
-
-Cada fase deve gerar uma entrega funcional, revisável e documentada, permitindo que o projeto seja usado como material de estudo, portfólio técnico e base para discussões em entrevistas.
-
----
-
-## Autor
-
-Desenvolvido por **Davi Morais** como projeto educacional de portfólio em desenvolvimento de software.
+Desenvolvido por **Davi Morais** como projeto de portfólio em desenvolvimento de software.
