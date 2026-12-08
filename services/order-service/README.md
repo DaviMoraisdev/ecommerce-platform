@@ -1,14 +1,41 @@
 # order-service
 
-Servico de pedidos (Fase 4). PostgreSQL via Prisma.
+Pedidos (Fase 4) e lado consumidor dos eventos de pagamento (Fase 5). PostgreSQL via Prisma.
+
+## Responsabilidades
+
+- Checkout idempotente (`Idempotency-Key`): lê o carrinho no `cart-service`, reserva o estoque no `inventory-service` e cria o pedido.
+- Estados do pedido: `PENDENTE`, `PAGO`, `ENVIADO`, `ENTREGUE`, `CANCELADO` e `REEMBOLSADO` (estorno integral; estorno parcial só acumula `refundedTotal`).
+- Publicação de `order.created` e `order.status_changed` no exchange `orders`, por outbox gravada na mesma transação do efeito.
+- Consumo de `payment.captured`, `payment.expired` e `payment.refunded` da fila `orders.payments`, com inbox transacional: a linha do inbox existe se e somente se o efeito aconteceu.
+- Compensação durável (`PendingCompensation`) para o que não se resolve na hora, como a liberação de estoque de um pedido cancelado ou uma captura que chega para um pedido que já não está `PENDENTE`.
+
+## Endpoints
+
+Todas as rotas de `/orders` exigem autenticação.
+
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/health` | público | liveness |
+| POST | `/orders` | autenticado | checkout (cabeçalho `Idempotency-Key`) |
+| GET | `/orders/:id` | dono do pedido ou `ADMIN` | consulta o pedido |
+| PATCH | `/orders/:id/status` | `ADMIN`, `SELLER` | transição administrativa de status |
+
+## Consumidor de pagamentos
+
+Desligado por padrão (`PAYMENTS_CONSUMER_ENABLED=false`, fail-closed). Queda do broker não derruba a API de pedidos: o consumidor reconecta sozinho. A ordem de ativação em relação ao payment-service está em [`docs/decisoes-tecnicas.md`](../../docs/decisoes-tecnicas.md), seção Mensageria.
 
 ## Rodar (dev)
-1. Na raiz: `docker compose up -d postgres`
+
+1. Na raiz: `docker compose up -d postgres rabbitmq`
 2. `cp .env.example .env` e ajuste as credenciais.
 3. `npm install && npx prisma migrate deploy`
-4. `npm run dev`
+4. `npm run dev`. A porta vem de `ORDER_PORT` (3006 no exemplo).
 
 ## Testes
+
+Medição do Bloco 10a da Fase 5: 179 unitários e 68 de integração.
+
 - `npm test` — `typecheck` + testes unitarios. **Padrao seguro**; nao tocam o banco.
 - `npm run test:fast` — so os unitarios, sem type-check, para o loop interno.
 - `npm run verify` — `test` + `build`, sem depender de banco.
