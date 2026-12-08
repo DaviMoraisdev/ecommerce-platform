@@ -79,14 +79,6 @@ configuração por ambiente, que já tem seção própria abaixo.
   distingue mock de conexão; se abrirem, esses três precisam de service
   container no job. **DoD:** os cinco aparecem como checks no PR, com
   `fail-fast: false` mantido.
-- **[M2 — essencial agora] Três diretórios vazios no repositório.** `gateway` e
-  `frontend` têm zero arquivo fora de `node_modules`; `user-service` tem zero
-  linha de código. É casca da estrutura inicial do monorepo, nunca preenchida.
-  Decisão binária: entram no roadmap com fase definida, ou saem do repositório.
-  **DoD:** nenhum diretório de serviço ou área vazio no `main`.
-
-  *Estado em 2026-12-07:* decidido pelo Davi no Bloco 10: `gateway` entra na Fase 7; `frontend` e `user-service`, na Fase 8. O que falta e so cumprir o DoD ate la (remover os diretorios vazios ou deixar em cada um um README que aponte a fase).
-
 - **[M3 — pode esperar, com data] O auth-service é o menos testado do
   repositório.** 17 testes em 4 suítes, contra 39 do notification, 77 do cart,
   81 do inventory, 98 do product e 882 do payment — e é o serviço cuja falha
