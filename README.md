@@ -2,7 +2,7 @@
 
 Plataforma de e-commerce em arquitetura de microserviços, construída como projeto de portfólio para praticar desenvolvimento backend e full stack de ponta a ponta: APIs REST, bancos relacionais e não relacionais, mensageria, consistência entre serviços, pagamentos e testes.
 
-> **Estado em dezembro de 2026.** Fases 1 a 4 concluídas e Fase 5 (pagamentos) em fechamento. Sete serviços com código, todos rodando localmente com Docker Compose. Ainda não há implantação: gateway, containerização dos serviços e configuração por ambiente são a Fase 7. Conclusão estimada do projeto: julho de 2027 (ver [Roadmap](#9-roadmap)).
+> **Estado em dezembro de 2026.** Fases 1 a 5 concluídas. Sete serviços com código, todos rodando localmente com Docker Compose. Ainda não há implantação: gateway, containerização dos serviços e configuração por ambiente são a Fase 7. Data de conclusão comprometida: 27 de agosto de 2027 (ver [Roadmap](#9-roadmap)).
 
 ## Sumário
 
@@ -176,14 +176,14 @@ O que ainda falta (autenticação entre serviços, `issuer` e `audience` no JWT,
 | 2 | Autenticação | 3 semanas | concluída em 2026-06-09 |
 | 3 | Catálogo e estoque | 2 semanas | concluída em 2026-07-06 |
 | 4 | Carrinho e pedidos | 3 semanas | concluída em 2026-08-05 |
-| 5 | Pagamentos | 2 semanas | em fechamento (Bloco 10) |
-| 6 | Notificações por e-mail | 1 semana | estimativa: fevereiro de 2027 |
-| 7 | Gateway, segurança e infraestrutura | 1 semana | estimativa: março de 2027 |
-| 8 | Frontend web e user-service | 4 semanas | estimativa: maio de 2027 |
-| 9 | Painel administrativo | 2 semanas | estimativa: junho de 2027 |
-| 10 | CI/CD, observabilidade e documentação final | 2 semanas | estimativa: julho de 2027 |
+| 5 | Pagamentos | 2 semanas | concluída em 2026-12-09 |
+| 6 | Notificações por e-mail | 1 semana | marco: 2027-02-12 |
+| 7 | Gateway, segurança e infraestrutura | 1 semana | marco: 2027-03-26 |
+| 8 | Frontend web e user-service | 4 semanas | marco: 2027-05-28 |
+| 9 | Painel administrativo | 2 semanas | marco: 2027-06-18 |
+| 10 | CI/CD, observabilidade e documentação final | 2 semanas | marco: 2027-07-30 |
 
-As estimativas são do cenário base, com 10 horas por semana, e incluem um ciclo de manutenção antes da Fase 6. Os três cenários, as premissas e a regra de recalibração estão em [`docs/roadmap.md`](docs/roadmap.md).
+Os marcos são do cenário base, com 10 horas por semana, um ciclo de manutenção antes da Fase 6 e as pausas já conhecidas (fim de ano e provas). A data de compromisso, **27 de agosto de 2027**, tem quatro semanas de folga sobre o último marco. O calendário, as premissas e as regras de replanejamento estão em [`docs/roadmap.md`](docs/roadmap.md).
 
 ## 10. Documentação
 

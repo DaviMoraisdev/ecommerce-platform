@@ -1,6 +1,6 @@
 # Roadmap — Retrospectiva de 2026 e Cronograma
 
-Atualizado em 2026-12-08, no fechamento da Fase 5. Metade das dez fases está concluída.
+Atualizado em 2026-12-09: Fase 5 concluída e data de compromisso definida (seção 2.5). Metade das dez fases está concluída.
 
 ## 1. Retrospectiva de 2026
 
@@ -91,7 +91,7 @@ O detalhamento técnico de cada fase está nos PDFs de revisão. As lições de 
 | Fase 9 | 2027-04-19 | 2027-06-14 | 2027-08-30 |
 | **Fase 10 (conclusão)** | **2027-05-17** | **2027-07-19** | **2027-10-18** |
 
-**Data-alvo: julho de 2027 (cenário base), com faixa de maio a outubro de 2027.**
+Estas datas não descontam pausas. O calendário que vale é o da seção 2.5.
 
 O cenário conservador não é pessimismo: é o que acontece se só a Fase 8, a de maior incerteza por envolver uma stack nova (React), repetir metade do crescimento de escopo da Fase 5.
 
@@ -101,6 +101,35 @@ Ao fim de cada fase, compara-se a duração real com a do cenário base:
 
 - até 1,5 vez o base: as datas seguintes são mantidas;
 - acima de 1,5 vez: as fases restantes são reestimadas com a razão medida, e este documento é atualizado no PR de fechamento da fase.
+
+### 2.5 Calendário e data de compromisso
+
+Definidos em 2026-12-09, no fechamento da Fase 5, que levou 1 semana das 3 estimadas.
+
+Pausas descontadas:
+
+- fim de ano: semanas de 2026-12-21 e 2026-12-28;
+- provas da faculdade: semanas de 2027-04-19 e 2027-06-21. As semanas exatas são **suposição** até o calendário acadêmico ser publicado; trocar a semana desloca os marcos vizinhos, não a data final.
+
+| Etapa | Início | Marco (fim) |
+|---|---|---|
+| Manutenção M1 a M9 | 2026-12-14 | 2027-01-22 |
+| Fase 6 — Notificações | 2027-01-25 | 2027-02-12 |
+| Fase 7 — Gateway, segurança e infraestrutura | 2027-02-15 | 2027-03-26 |
+| Fase 8 — Frontend e user-service | 2027-03-29 | 2027-05-28 |
+| Fase 9 — Painel administrativo | 2027-05-31 | 2027-06-18 |
+| Fase 10 — CI/CD, observabilidade e documentação | 2027-06-28 | 2027-07-30 |
+
+**Conclusão prevista (cenário base): 30 de julho de 2027.**
+
+**Data de compromisso: sexta-feira, 27 de agosto de 2027.** São quatro semanas de folga sobre o último marco, o suficiente para a Fase 8 crescer 50% sem mover a data.
+
+Regras:
+
+- cada fase fecha com o seu PR de revisão, que compara a data real com o marco desta tabela;
+- atraso acumulado de até quatro semanas é absorvido pela folga, e a data de compromisso não muda;
+- atraso acumulado acima de quatro semanas obriga a replanejar as fases restantes e a atualizar este documento no mesmo PR, com o motivo;
+- pausa não prevista desloca os marcos seguintes pelo mesmo número de semanas e consome a folga.
 
 ## 3. Escopo restante por fase
 

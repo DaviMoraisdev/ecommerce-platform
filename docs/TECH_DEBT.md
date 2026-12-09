@@ -10,7 +10,7 @@ Registro do que ainda falta fazer: dívidas conscientes e implementações futur
 - **Anotação datada.** Um parágrafo *Estado em AAAA-MM-DD* marca uma reverificação feita depois do registro original; o texto acima dele é o registro como foi escrito.
 - **Classificação.** Quando a entrada traz *essencial agora*, *pode esperar* ou *não necessário neste estágio*, vale a regra do projeto: só o primeiro bloqueia a etapa atual.
 
-Última atualização: **2026-12-07** (Fase 5, Bloco 10b — reorganização completa).
+Última atualização: **2026-12-09** (Fase 5 concluída; seção de fechamento removida).
 
 ---
 
@@ -34,22 +34,6 @@ Nada aqui bloqueia o desenvolvimento local. Tudo aqui bloqueia a primeira implan
 
   *Estado em 2026-12-07:* os quatro pontos continuam logando a mensagem crua: `src/app.ts:63` (handler global de 500), `src/events/outbox.relay.ts:64` e `src/services/payment.service.ts:1643` e `:1657` (`liberarChave` e `marcarChaveFalhada`). O destino 9b passou sem a correcao. O caminho de erro do proprio adaptador foi fechado no 9b (`stripe.erros.ts`, funcao `motivo`), mas os quatro pontos recebem qualquer erro, e com o SDK real o gatilho desta entrada ja disparou. Por isso ela virou precondicao de producao.
 
-
----
-
-## Fase 5 — fechamento em andamento
-
-O que o Bloco 10 ainda entrega. A seção sai no PR do PDF da fase.
-
-- **[B10-1] README do payment-service e da raiz**, incluindo como subir o
-  serviço com uma chave de sandbox (`stripe sandbox create`), que é o caminho
-  que um avaliador externo vai seguir.
-- **[B10-2] PDF de revisão da fase** em `docs/phase-reviews/phase-05.pdf`, no
-  padrão das fases 1 a 4.
-- **[B10-4] Explicação 3 do DoD do Bloco 8,** adiada para o PDF: por que chamar
-  `iniciar` depois do `parar` espera a abertura que já estava em voo.
-- **[B10-5] Registro dos resultados do 9c:** cada suposição declarada do 9b
-  marcada como confirmada ou refutada pela suíte de contrato, com o output.
 
 ---
 
