@@ -4,7 +4,7 @@ Serviço de pagamentos (Fase 5). Cobra o pedido num provedor (Stripe em sandbox,
 
 ## Estado
 
-Fase 5: funcionalidade concluída nos Blocos 1 a 9c; o Bloco 10 é de fechamento e documentação. O serviço roda localmente; não há implantação. A rota de reembolso existe e é testada, mas fica desligada por padrão (`PAYMENT_REFUND_ENABLED=false`) até as precondições de produção registradas em [`docs/TECH_DEBT.md`](../../docs/TECH_DEBT.md) serem pagas.
+Fase 5 concluída em 2026-12-09; a revisão da fase está em [`docs/phase-reviews/phase-05.pdf`](../../docs/phase-reviews/phase-05.pdf). O serviço roda localmente; não há implantação. A rota de reembolso existe e é testada, mas fica desligada por padrão (`PAYMENT_REFUND_ENABLED=false`) até as precondições de produção registradas em [`docs/TECH_DEBT.md`](../../docs/TECH_DEBT.md) serem pagas.
 
 ## Endpoints
 
