@@ -49,20 +49,6 @@ Fora deste pacote: **CD**. Não existe pipeline de deploy para serviço nenhum, 
 isso não é defeito a corrigir — é a Fase 7, com Dockerfile, gateway e
 configuração por ambiente, que já tem seção própria abaixo.
 
-- **[M1 — essencial agora] Cinco serviços com código estão fora da matriz do CI.**
-  `.github/workflows/ci.yml` (linhas 18 a 23) inclui apenas `order-service` e
-  `payment-service`. Um PR que altere auth, cart, inventory, notification ou
-  product não recebe typecheck, teste nem build automáticos. **Medido em
-  2026-10-28:** os cinco rodam verdes localmente — product 98 testes em 11
-  suítes, inventory 81 em 4, cart 77 em 6, notification 39 em 2, auth 17 em 4,
-  total de 312 em 27 — com `typecheck`/`test`/`verify` na mesma convenção dos
-  dois que já estão no CI, e o inventory com `migrate:test` e
-  `verify:integration`. O trabalho é o do workflow, não de conserto. **A
-  resolver na execução:** se os testes de cart, notification e product abrem
-  conexão real com Redis ou Mongo — passaram com o Docker de pé, o que não
-  distingue mock de conexão; se abrirem, esses três precisam de service
-  container no job. **DoD:** os cinco aparecem como checks no PR, com
-  `fail-fast: false` mantido.
 - **[M3 — pode esperar, com data] O auth-service é o menos testado do
   repositório.** 17 testes em 4 suítes, contra 39 do notification, 77 do cart,
   81 do inventory, 98 do product e 882 do payment — e é o serviço cuja falha
@@ -82,6 +68,12 @@ configuração por ambiente, que já tem seção própria abaixo.
 - **[M6 — pode esperar] Avaliar ligar `noUnusedLocals`/`noUnusedParameters` no payment-service.** Hoje o tsconfig tem apenas `strict: true`, e um import sem uso compila sem aviso — foi assim que `decidirReconciliacao` ficou importado no `server.ts` depois de a fiacao sair de la (achado 5.1 da 2a rodada de review do PR #57, ja removido). Mesma natureza do item do `lib` acima: mudanca de configuracao que afeta o servico inteiro e pode revelar outros pontos, entao nao entra em PR de feature.
 - **[M7 — pode esperar] Avaliar subir `lib` para `es2022` no tsconfig do payment-service.** Hoje `Array.prototype.at` não compila, e o teste teve de usar aritmética de índice. O Node 22 suporta. Mudança de configuração que afeta todo o serviço e pode revelar outros erros — não entra em PR de feature para não misturar escopo.
 - **[M8 — pode esperar] `WebhookEvent.lastError` guarda tambem o MOTIVO de `IGNORED`,** que nao e erro. O nome da coluna e mais estreito que o uso real. Renomear para `lastReason` custa migracao; entra junto da limpeza das dividas pagas, para nao gastar migracao isolada no meio da fase. O Bloco 6c ampliou o MESMO desvio para `processedAt`, que passa a marcar tambem o instante em que DESISTIMOS de um evento (quarentena): o `WebhookEvent` nao tem `updatedAt`, entao sem isso esse momento se perderia. Renomear os dois na mesma migracao.
+- **[M10 — pode esperar] A `main` não exige nenhum check.** Em 2026-12-14,
+  `gh api repos/DaviMoraisdev/ecommerce-platform/branches/main/protection`
+  respondeu `Branch not protected`. Com os sete serviços no CI (M1, PR #84),
+  um PR com check vermelho ainda pode ser mergeado. **Correção:** regra de
+  proteção da `main` exigindo os sete checks, cujos nomes são os nomes dos
+  serviços. **DoD:** um PR com check vermelho mostra o merge bloqueado.
 
 ---
 
@@ -241,7 +233,20 @@ Trade-offs aceitos cujo gatilho de correção está explícito. Não são trabal
 
 - **Teste de config do `redis.ts`** (fallback quando `REDIS_URL` ausente).
 - **Teste de integração do `connectDatabase` (inventory):** `catch` sanitizado + `process.exit(1)`.
+- **Os testes de concorrência do inventory podem não provar concorrência
+  (suposição, a verificar por sabotagem).** `tests/concorrencia.integration.test.ts`
+  dispara as duas operações com `Promise.allSettled`. Se as chamadas forem
+  serializadas, a segunda é recusada pela checagem comum de estoque, sem a
+  reserva atômica participar, e o teste passa nas duas hipóteses. É o padrão
+  tratado no Bloco 8 da Fase 5 com lock externo. **Verificação:** trocar a
+  reserva atômica por leitura seguida de escrita e conferir se o teste cai.
+  Encontrado durante o M1 (2026-12-18).
 - **Fixar versão do MongoDB no `mongodb-memory-server` + cache no CI (product).**
+  Medido no primeiro CI do product (PR #84, 2026-12-18): job completo em 40s,
+  com o download do binário incluído, porque não há cache configurado. O cache
+  não é necessário hoje. Fixar a versão continua valendo: hoje ela vem do
+  padrão da biblioteca (`DEFAULT_VERSION = '8.2.6'` no
+  `mongodb-memory-server-core` 11.2.0) e muda sozinha num upgrade.
 - **Testes e2e com Supertest incl. 429 do rate limit** [herdada da Fase 2].
 - **Teste de rollback quando a 2ª escrita da transação falha (order):** exige ponto de injeção de falha (a atomicidade vem do `$transaction`; o caminho "valida antes de escrever" já é testado).
 - **O CASO F2 prova que a falha do evento aborta o desfecho, NAO que o `enqueue` recebe o `tx`.** Como a falha e injetada no proprio `enqueue`, trocar o `tx` pelo cliente global manteria o teste verde — e em producao a linha da outbox sobreviveria ao rollback. Provar exigiria uma falha DEPOIS do enqueue e dentro da mesma transacao, que o fluxo atual nao oferece. Alternativa quando houver: extensao de Prisma injetando erro no commit.
