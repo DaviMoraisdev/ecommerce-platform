@@ -1,6 +1,10 @@
 name: CI
 
-# Bloco 8b. Dois servicos da Fase 5; os demais entram numa segunda onda.
+# Sete servicos em dois jobs (Manutencao M1). O que separa os jobs e o banco:
+# `servico` sobe Postgres para quem tem suite de integracao com Prisma;
+# `servico-unitario` roda typecheck, Jest e build sem banco nenhum. Medido em
+# 2026-12-14 com Redis e Mongo PARADOS: cart e notification usam mock de
+# Redis e o product usa MongoMemoryServer dentro do processo — os tres verdes.
 # Sem filtro por caminho, de proposito: `paths` e por workflow, nao por job,
 # e um check ausente trava PR quando a protecao da main passar a exigi-lo.
 on:
@@ -17,6 +21,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - service: inventory-service
+            db: inventory_test_db
           - service: order-service
             db: order_test_db
           - service: payment-service
@@ -79,3 +85,41 @@ jobs:
 
       - name: Integracao contra Postgres
         run: npm run verify:integration
+
+  servico-unitario:
+    # Mesmo padrao de nome do job acima: o check aparece como o nome do servico.
+    name: ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # O auth importa PrismaClient. Sem o client gerado o typecheck confere
+          # contra um esqueleto generico e passa sem verificar nada do schema.
+          - service: auth-service
+            prisma: true
+          - service: cart-service
+          - service: notification-service
+          - service: product-service
+
+    defaults:
+      run:
+        working-directory: services/${{ matrix.service }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: services/${{ matrix.service }}/package-lock.json
+
+      - run: npm ci
+
+      - name: Prisma Client gerado a partir do schema
+        if: matrix.prisma
+        run: npx prisma generate
+
+      - name: Unit, typecheck e build
+        run: npm run verify
